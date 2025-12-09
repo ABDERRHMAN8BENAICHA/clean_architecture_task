@@ -1,4 +1,4 @@
-from fastapi import FastAPI, status
+from fastapi import FastAPI, status, HTTPException
 from pydantic import BaseModel
 
 from src.entities.user import User
@@ -24,10 +24,9 @@ class AlwaysAuthorizedService:
 
 
 def build_saving_user_use_case() -> SavingUseCase:
-
     user_repository = InMemoryUserRepository()
     authorization_service = AlwaysAuthorizedService()
-    notification_service = None  # placeholder
+    notification_service = None
     return SavingUseCase(
         user_repository=user_repository,
         notification_service=notification_service,
@@ -47,12 +46,26 @@ presenter = SavingUserPresenter()
 )
 def create_user(request: CreateUserRequest) -> CreateUserResponse:
     use_case = build_saving_user_use_case()
-
     user = User(first_name=request.first_name, last_name=request.last_name)
 
     response_dto = use_case.execute(user)
-    view_model = presenter.present(response_dto)
 
+    if response_dto is None:
+        _raise_not_authorized()
+
+    return _build_success_response(response_dto)
+
+
+def _raise_not_authorized() -> None:
+    view_model = presenter.present(None)
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail=view_model.message,
+    )
+
+
+def _build_success_response(response_dto) -> CreateUserResponse:
+    view_model = presenter.present(response_dto)
     return CreateUserResponse(
         user_id=view_model.user_id,
         message=view_model.message,
