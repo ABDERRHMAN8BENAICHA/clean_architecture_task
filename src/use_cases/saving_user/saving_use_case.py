@@ -22,7 +22,11 @@ class SavingUseCase:
 
     def execute(self, user: User) -> None:
         """Execute the use case of saving a user if authorized."""
-        if not self.authorization_service.is_authorized():
+        if not self._can_save_user():
             return
 
         self.user_repository.save(user)
+
+    def _can_save_user(self) -> bool:
+        """Business rule deciding whether saving is allowed."""
+        return self.authorization_service.is_authorized()
