@@ -57,3 +57,29 @@ def test_saving_user_is_not_saving_when_not_authorized(user):
 
     # Assert
     spy_user_repository.save.assert_not_called()
+
+
+def test_saving_user_returns_response_dto_with_user_id_when_authorized():
+    # Arrange
+    user = User("Kenza", "Sedouka")
+
+    spy_user_repository = Mock(spec=UserRepositoryInterface)
+    spy_user_repository.save = Mock()
+    spy_user_repository.save.return_value = 42
+
+    dummy_notification_service = Mock()
+    stub_authorization_service = Mock()
+    stub_authorization_service.is_authorized = Mock(return_value=True)
+
+    saving_use_case = SavingUseCase(
+        user_repository=spy_user_repository,
+        notification_service=dummy_notification_service,
+        authorization_service=stub_authorization_service,
+    )
+
+    # Act
+    response_dto = saving_use_case.execute(user)
+
+    # Assert
+    assert response_dto is not None
+    assert response_dto.user_id == 42
